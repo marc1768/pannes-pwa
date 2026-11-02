@@ -17,6 +17,7 @@
 // puis remis à jour en arrière-plan depuis GitHub (la nouvelle version est utilisée à l'ouverture
 // suivante). Avant, on attendait le réseau d'abord : sur une connexion lente, la page elle-même
 // pouvait mettre de longues secondes à s'afficher.
+// v28 : cache « pannes-v40 » (« pannes-v41 » réservé au retour v28 -> v27) ; fériés du dimanche : « RJF + R ; +1 RJF aux autres ».
 // v27 : cache « pannes-v38 » (« pannes-v39 » réservé au retour v27 -> v26) ; règles « tous les X mois, le [jour] » et
 //       « le [1er…dernier] [lundi…dimanche] du mois » (préréglage Containers), ALERTE renommée RAPPEL, café « ⚠ RAPPEL ».
 // v26 : cache « pannes-v36 » (« pannes-v37 » réservé au retour v26 -> v25) ; Programmations (interventions créées par le relais), ALERTE.
@@ -25,7 +26,7 @@
 // v23 : cache « pannes-v30 » (« pannes-v31 » réservé au retour v23 -> v22) ; aujourd'hui en rouge dans le calendrier Congés, boutons « Pi 4 M » / « Pi 3 K ».
 // v22 : cache « pannes-v28 » (« pannes-v27 » réservé au retour v21 -> v20, « pannes-v29 » au retour v22 -> v21) ; titre v22, Mois RH et boutons écrans TV dans l'en-tête.
 // v17 : cache « pannes-v18 » (« pannes-v17 » reste réservé au retour arrière v16 -> v15) ; titre v17, onglet Congés.
-const VERSION = 'pannes-v38';
+const VERSION = 'pannes-v40';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

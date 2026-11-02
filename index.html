@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pannes v27 – Service technique</title>
+<title>Pannes v28 – Service technique</title>
 <meta name="description" content="Encodage des pannes, entretiens, livraisons et machines à café.">
 <meta name="theme-color" content="#0b1016">
 <meta name="color-scheme" content="dark">
@@ -539,7 +539,7 @@
 
 <header>
   <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <h1>Service technique<small>Encodage des interventions · v27</small></h1>
+  <h1>Service technique<small>Encodage des interventions · v28</small></h1>
   <!-- v17 : onglet Congés (2e mot de passe, demandé à chaque ouverture, jamais enregistré sur l'appareil) -->
   <button id="btn-conges" class="btn-lien cache" type="button">Congés</button>
   <!-- v22 : « Mois RH » (sans mot de passe congés) et un bouton par écran TV (Pi) : touche = bascule Interventions / Congés -->
@@ -2590,7 +2590,7 @@
     d.feries.forEach((f) => {
       const l = cgEl('div', 'cg-ligne');
       l.appendChild(cgEl('span', 'd', cgFr(f.date)));
-      l.appendChild(cgEl('span', 'r', f.nom + (f.dimanche ? ' (dimanche : RJF + R)' : '')));
+      l.appendChild(cgEl('span', 'r', f.nom + (f.dimanche ? ' (dimanche : RJF + R ; +1 RJF aux autres)' : '')   /* v28 : règle du 02/11/2026 */));
       const s = cgEl('select'); s.setAttribute('aria-label', 'Presté par');
       const vide = cgEl('option', '', '— personne —'); vide.value = ''; s.appendChild(vide);
       const noms = cgActifs().map((x) => x.nom);
