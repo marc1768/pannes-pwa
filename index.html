@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pannes v28 – Service technique</title>
+<title>Pannes v29 – Service technique</title>
 <meta name="description" content="Encodage des pannes, entretiens, livraisons et machines à café.">
 <meta name="theme-color" content="#0b1016">
 <meta name="color-scheme" content="dark">
@@ -321,7 +321,7 @@
   .cg-boite-mdp { max-width: 420px; margin: 10px auto; }
   .cg-boite-mdp .btn { margin-top: 14px; }
   #ecran-conges h3 { font-size: 1.02rem; margin: 22px 0 8px; }
-  #ecran-conges select, #ecran-conges input[type=text] {
+  #ecran-conges select, #ecran-conges input[type=text], #ecran-conges input[type=number] {
     width: 100%; border: 1.5px solid var(--bord); border-radius: 12px; padding: 10px 12px; background: var(--fond); color: var(--texte);
   }
   #cg-remarque { margin-bottom: 10px; }
@@ -376,6 +376,12 @@
   .cg-rh { display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .cg-rh input { width: 22px; height: 22px; accent-color: var(--livraison); }
   .cg-vide { color: var(--doux); padding: 8px 0; }
+/* v29 : corrections de solde */
+.cg-corr-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.cg-corr-form select, .cg-corr-form input { flex: 1 1 calc(50% - 4px); min-width: 0; min-height: 46px; }
+#cg-corr-remarque { margin-bottom: 10px; }
+.cg-corr-n { font-weight: 750; min-width: 3ch; }
+.cg-corr-n.moins { color: var(--err-texte); }
   /* v22 : direction (sans mot de passe congés) : « Mois RH » et bascule des écrans TV, dans l'en-tête */
   header { flex-wrap: wrap; }
   #ecrans-boutons { display: contents; }
@@ -539,7 +545,7 @@
 
 <header>
   <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <h1>Service technique<small>Encodage des interventions · v28</small></h1>
+  <h1>Service technique<small>Encodage des interventions · v29</small></h1>
   <!-- v17 : onglet Congés (2e mot de passe, demandé à chaque ouverture, jamais enregistré sur l'appareil) -->
   <button id="btn-conges" class="btn-lien cache" type="button">Congés</button>
   <!-- v22 : « Mois RH » (sans mot de passe congés) et un bouton par écran TV (Pi) : touche = bascule Interventions / Congés -->
@@ -781,6 +787,7 @@
       <div class="cg-onglets" role="tablist">
         <button type="button" data-cg-vue="encoder" class="actif">Encoder</button>
         <button type="button" data-cg-vue="garde">Fériés</button>
+        <button type="button" data-cg-vue="corr">Corrections</button>
       </div>
       <div id="cg-vue-encoder">
         <p class="aide">Choisissez le technicien, puis VA, RJF, R, « Remplacer garde » (ce technicien prend la garde ces jours-là) ou « Annuler des jours », touchez les jours et validez avec le bouton en bas. Les congés ne se posent ni le week-end ni un férié.</p>
@@ -797,6 +804,21 @@
         <h3>Fériés de l’année</h3>
         <p class="aide">Le RJF (et la R si le férié tombe un dimanche) est crédité dès que vous choisissez le technicien, même pour un férié à venir. Un changement est refusé si l’ancien technicien a déjà utilisé ce jour.</p>
         <div id="cg-feries"></div>
+      </div>
+      <div id="cg-vue-corr" class="cache">
+        <!-- v29 (03/12/2026) : corriger un solde en cas d'erreur de comptage -->
+        <h3>Corriger un solde</h3>
+        <p class="aide">Ajoute ou retire des jours en cas d’erreur de comptage. Aucun jour n’est daté : seul le compteur change (rien dans « Mois RH »). Une correction de VA vaut pour l’année affichée. Aucun solde ne peut devenir négatif.</p>
+        <div class="cg-corr-form">
+          <select id="cg-corr-tech" aria-label="Technicien"></select>
+          <select id="cg-corr-type" aria-label="Type"><option value="VA">VA</option><option value="RJF">RJF</option><option value="R">R</option></select>
+          <select id="cg-corr-sens" aria-label="Retirer ou ajouter"><option value="-1">Retirer</option><option value="1">Ajouter</option></select>
+          <input id="cg-corr-jours" type="number" min="1" max="50" step="1" value="1" inputmode="numeric" aria-label="Nombre de jours">
+        </div>
+        <input id="cg-corr-remarque" type="text" maxlength="100" placeholder="Raison de la correction (obligatoire)">
+        <button id="cg-corr-ok" class="btn" type="button" disabled>Choisissez un technicien</button>
+        <h3>Corrections enregistrées</h3>
+        <div id="cg-corr-liste"></div>
       </div>
     </div>
   </section>
@@ -2346,6 +2368,9 @@
     jour_ferie: 'Jour férié',
     deja_encode: 'Jour déjà encodé pour ce technicien',
     pas_va: 'Seuls les VA ont une case « encodé RH ».',
+    correction_invalide: 'Nombre de jours invalide (jours entiers, de 1 à 50).',
+    remarque_obligatoire: 'Indiquez la raison de la correction.',
+    correction_deja_utilisee: 'Ces jours ont déjà été pris : retirez d’abord les congés concernés.',
     introuvable: 'Élément introuvable : la liste a été actualisée.',
     feuille_modifiee: 'Le classeur a été modifié entre-temps : la liste a été actualisée, réessayez.',
     periode_trop_longue: 'Un remplacement dure au plus 62 jours.',
@@ -2460,9 +2485,10 @@
   }
   function cgAfficherVue() {
     document.querySelectorAll('[data-cg-vue]').forEach((b) => b.classList.toggle('actif', b.dataset.cgVue === cg.vue));
-    ['encoder', 'garde'].forEach((v) => $('cg-vue-' + v).classList.toggle('cache', v !== cg.vue));
+    ['encoder', 'garde', 'corr'].forEach((v) => $('cg-vue-' + v).classList.toggle('cache', v !== cg.vue));
     if (!cg.d) return;
     if (cg.vue === 'encoder') { cgAfficherChoix(); cgAfficherCalendrier(); cgAfficherListeMois(); }
+    else if (cg.vue === 'corr') cgAfficherCorr();   // v29
     else cgAfficherGarde();
   }
   function cgAfficherSoldes() {
@@ -2479,9 +2505,10 @@
       const tr = cgEl('tr'), td = cgEl('td'), pt = cgEl('span', 'cg-pt');
       pt.style.background = x.couleur; td.appendChild(pt); td.appendChild(document.createTextNode(x.nom)); tr.appendChild(td);
       const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
-      tr.appendChild(cell(s.VA, '(' + s.VA.pris + ' pris, ' + pl(s.VA.planifies, 'prévu') + ')'));
+      const corr = (x) => x.corrige ? 'corr. ' + (x.corrige > 0 ? '+' : '−') + Math.abs(x.corrige) : '';   // v29
+      tr.appendChild(cell(s.VA, '(' + s.VA.pris + ' pris, ' + pl(s.VA.planifies, 'prévu') + (s.VA.corrige ? ', ' + corr(s.VA) : '') + ')'));
       // v21 : « dont N à venir » = crédits de fériés prestés pas encore passés (comptés dès l'attribution).
-      const det = (x, mot) => { const p = []; if (x.planifies) p.push(pl(x.planifies, mot)); if (x.a_venir) p.push('dont ' + x.a_venir + ' à venir');
+      const det = (x, mot) => { const p = []; if (x.planifies) p.push(pl(x.planifies, mot)); if (x.a_venir) p.push('dont ' + x.a_venir + ' à venir'); if (x.corrige) p.push(corr(x));
                                 return p.length ? '(' + p.join(', ') + ')' : ''; };
       tr.appendChild(cell(s.RJF, det(s.RJF, 'prévu')));
       tr.appendChild(cell(s.R, det(s.R, 'prévue')));
@@ -2601,6 +2628,84 @@
       l.appendChild(s);
       zf.appendChild(l);
     });
+  }
+
+  /* --- v29 (03/12/2026) : corrections de solde --- */
+  function cgCorrValeurs() {
+    const tech = $('cg-corr-tech').value, type = $('cg-corr-type').value;
+    const n = Number($('cg-corr-jours').value), sens = Number($('cg-corr-sens').value);
+    return { tech, type, n, jours: sens * n, remarque: $('cg-corr-remarque').value.trim() };
+  }
+  function cgCorrMajBouton() {
+    const b = $('cg-corr-ok'), v = cgCorrValeurs();
+    const s = v.tech && cg.d && cg.d.soldes[v.tech] && cg.d.soldes[v.tech][v.type];
+    const nOk = Number.isInteger(v.n) && v.n >= 1 && v.n <= 50;
+    const trop = s && nOk && v.jours < 0 && s.restant + v.jours < 0;
+    const lib = v.type === 'VA' ? 'VA ' + cg.d.annee : v.type;
+    b.disabled = !v.tech || !nOk || trop || !v.remarque;
+    b.textContent = !v.tech ? 'Choisissez un technicien'
+      : !nOk ? 'Nombre de jours : de 1 à 50'
+      : trop ? 'Solde ' + lib + ' insuffisant : ' + Math.max(0, s.restant) + ' restant' + (s.restant > 1 ? 's' : '') + ' pour ' + v.tech
+      : !v.remarque ? 'Indiquez la raison de la correction'
+      : (v.jours < 0 ? 'Retirer ' : 'Ajouter ') + v.n + ' ' + lib + (v.jours < 0 ? ' à ' : ' pour ') + v.tech;
+  }
+  function cgAfficherCorr() {
+    const st = $('cg-corr-tech'), avant = st.value || cg.tech || '';
+    st.innerHTML = '';
+    const vide = cgEl('option', '', '— technicien —'); vide.value = ''; st.appendChild(vide);
+    cgActifs().forEach((x) => { const o = cgEl('option', '', x.nom); o.value = x.nom; st.appendChild(o); });
+    st.value = cgActifs().some((x) => x.nom === avant) ? avant : '';
+    $('cg-corr-type').options[0].textContent = 'VA ' + cg.d.annee;
+    const z = $('cg-corr-liste'); z.innerHTML = '';
+    const liste = (cg.d.corrections || []).slice().sort((a, b) => (a.id < b.id ? 1 : -1));
+    if (!liste.length) z.appendChild(cgEl('p', 'cg-vide', 'Aucune correction (VA ' + cg.d.annee + ', RJF, R).'));
+    liste.forEach((c) => {
+      const l = cgEl('div', 'cg-ligne');
+      l.appendChild(cgEl('span', 'd', c.cree ? cgFr(c.cree) : ''));
+      l.appendChild(cgPuce(c.technicien, c.technicien + ' · ' + c.type + (c.type === 'VA' ? ' ' + c.annee : '')));
+      l.appendChild(cgEl('span', 'cg-corr-n' + (c.jours < 0 ? ' moins' : ''), (c.jours > 0 ? '+' : '−') + Math.abs(c.jours)));
+      l.appendChild(cgEl('span', 'r', c.remarque || ''));
+      const s = cgEl('button', 'cg-suppr', 'Supprimer'); s.type = 'button';
+      s.addEventListener('click', () => cgSupprimerCorrection(c, s));
+      l.appendChild(s);
+      z.appendChild(l);
+    });
+    cgCorrMajBouton();
+  }
+  ['cg-corr-tech', 'cg-corr-type', 'cg-corr-sens', 'cg-corr-jours', 'cg-corr-remarque'].forEach((id) => {
+    $(id).addEventListener('input', () => { cgRelancerMinuteur(); cgCorrMajBouton(); });
+    $(id).addEventListener('change', () => { cgRelancerMinuteur(); cgCorrMajBouton(); });
+  });
+  async function cgCorriger() {
+    const btn = $('cg-corr-ok'); if (btn.disabled) return;
+    const v = cgCorrValeurs(), lib = v.type === 'VA' ? 'VA ' + cg.d.annee : v.type;
+    if (!window.confirm((v.jours < 0 ? 'Retirer ' : 'Ajouter ') + v.n + ' jour' + (v.n > 1 ? 's' : '') + ' de ' + lib +
+                        (v.jours < 0 ? ' à ' : ' pour ') + v.tech + ' ?\n\nRaison : ' + v.remarque)) return;
+    message('cg-msg', '', '');
+    occupe(btn, true, 'Enregistrement…');
+    const r = await cgAppel({ action: 'conges_corriger', technicien: v.tech, type: v.type, jours: v.jours, annee: cg.d.annee, remarque: v.remarque });
+    btn.disabled = false;
+    if (r.ok) {
+      toast('Correction enregistrée : ' + lib + ' ' + (v.jours > 0 ? '+' : '−') + v.n + ' pour ' + v.tech);
+      $('cg-corr-remarque').value = ''; $('cg-corr-jours').value = '1';
+      return cgCharger();
+    }
+    if (CG_VERROU[r.erreur]) return;
+    if (r.erreur === 'solde_insuffisant') message('cg-msg', 'erreur', 'Solde insuffisant : il reste ' + Math.max(0, r.restant) + ' jour(s) de ' + lib + ' à ' + v.tech + '. Rien n’a été corrigé.');
+    else message('cg-msg', 'erreur', cgErreur(r));
+    cgCorrMajBouton();
+  }
+  $('cg-corr-ok').addEventListener('click', () => cgCorriger());
+  async function cgSupprimerCorrection(c, btn) {
+    if (!window.confirm('Supprimer la correction ' + c.type + (c.type === 'VA' ? ' ' + c.annee : '') + ' ' + (c.jours > 0 ? '+' : '−') + Math.abs(c.jours) +
+                        ' de ' + c.technicien + ' ?\n\n' + (c.remarque || ''))) return;
+    message('cg-msg', '', '');
+    occupe(btn, true, '…');
+    const r = await cgAppel({ action: 'conges_correction_supprimer', id: c.id });
+    if (r.ok) { toast('Correction supprimée'); return cgCharger(); }
+    occupe(btn, false, 'Supprimer');
+    if (CG_VERROU[r.erreur]) return;
+    message('cg-msg', 'erreur', cgErreur(r));
   }
 
   /* --- écritures (une à la fois ; le relais revérifie tout) --- */
